@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+    <div class="card shadow p-4">
+        <h1 class="card-title text-primary">Dashboard del Docente</h1>
+        <p class="lead">Hola, <strong>{{ user.username }}</strong>. Usa la barra de navegación para administrar tus cursos, estudiantes e inscripciones.</p>
+        
+        <div class="row mt-4">
+            <div class="col-md-4">
+                <div class="card text-center bg-info text-white">
+                    <div class="card-body">
+                        <h5 class="card-title">Cursos</h5>
+                        <p class="card-text">Administra tus cursos asignados.</p>
+                        <a href="{% url 'cursos_lista' %}" class="btn btn-light">Ir a Cursos</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card text-center bg-success text-white">
+                    <div class="card-body">
+                        <h5 class="card-title">Estudiantes</h5>
+                        <p class="card-text">Registra y lista estudiantes.</p>
+                        <a href="{% url 'estudiantes_lista' %}" class="btn btn-light">Ir a Estudiantes</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card text-center bg-warning text-dark">
+                    <div class="card-body">
+                        <h5 class="card-title">Inscripciones</h5>
+                        <p class="card-text">Vincula estudiantes con cursos.</p>
+                        <a href="#" class="btn btn-light disabled">Ir a Inscripciones</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock content %}
