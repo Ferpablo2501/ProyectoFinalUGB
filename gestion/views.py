@@ -1,15 +1,19 @@
 from django.shortcuts import render, redirect, get_object_or_404
-from django.contrib.auth.decorators import login_required #para proteger las vistas
-from django.contrib import messages #para mostrar si es error o Ok
+from django.contrib.auth.decorators import login_required # para proteger las vistas
+from django.contrib import messages # para mostrar si es error o Ok
 
-# Importaciones ACTUALIZADAS para incluir Estudiante y EstudianteForm
-from .models import Curso, Estudiante 
-from .forms import CursoForm, EstudianteForm 
+
+from .models import Curso, Estudiante, Inscripcion 
+from .forms import CursoForm, EstudianteForm, InscripcionForm 
 
 #1- Vista de Inicio 
 @login_required
 def home_view(request):
     return render(request, 'home.html')
+
+# ----------------------------------------------------
+# 2. GESTIÓN DE CURSOS
+# ----------------------------------------------------
 
 #2- Vista Listar Cursos (READ)
 @login_required
@@ -22,8 +26,8 @@ def curso_list_view(request):
     }
     return render(request, 'cursos/lista.html', context)
 
-#3- Para Crear Usuario (CREATE)
-@login_required # Añadir login_required, ya que crear cursos requiere autenticación
+#3- Para Crear Curso (CREATE)
+@login_required # Añadir login_required, pues crear cursos requiere autenticación
 def curso_create_view(request):
     if request.method == 'POST':
         form = CursoForm(request.POST)
@@ -47,7 +51,7 @@ def curso_create_view(request):
     }
     return render(request, 'cursos/nuevo.html', context)
 
-#4- Vista editar (UPDATE)
+#4- Vista editar Curso (UPDATE)
 @login_required
 def curso_update_view(request, pk):
     # Obtiene el curso, solo el propietario pueda editar
@@ -68,9 +72,9 @@ def curso_update_view(request, pk):
         'form': form,
         'title': f'Editar Curso: {curso.nombre}'
     }
-    return render(request, 'cursos/nuevo.html', context) # Nuevamente a la plantilla 'nuevo'
+    return render(request, 'cursos/nuevo.html', context) 
 
-# 5. Vista para Eliminar (DELETE)
+# 5. Vista para Eliminar Curso (DELETE)
 @login_required
 def curso_delete_view(request, pk):
     # Obtiene el curso, solo el propietario pueda eliminarlo
@@ -88,7 +92,9 @@ def curso_delete_view(request, pk):
     # La plantilla 'eliminar.html' confirmar
     return render(request, 'cursos/eliminar.html', context)
 
-# 3. GESTIÓN DE ESTUDIANTES (LISTAR y CREAR)
+# ----------------------------------------------------
+# 3. GESTIÓN DE ESTUDIANTES
+# ----------------------------------------------------
 
 @login_required
 def estudiante_list_view(request):
@@ -125,47 +131,8 @@ def estudiante_create_view(request):
     # Esta plantilla debe estar en templates/estudiantes/nuevo.html
     return render(request, 'estudiantes/nuevo.html', context)
 
-# 4. GESTIÓN DE ESTUDIANTES (LISTAR y CREAR)
 
-@login_required
-def inscripcion_list_view(request):
-    """Vista para listar inscripciones y registrar nuevas."""
-    
-    # 1. Manejo del Formulario (CREATE)
-    if request.method == 'POST':
-        form = InscripcionForm(request.POST)
-        if form.is_valid():
-            inscripcion = form.save(commit=False)
-            # Validación 
-            if inscripcion.curso.docente != request.user:
-                messages.error(request, f"El curso '{inscripcion.curso.nombre}' no está asignado a tu perfil y no puede ser usado para la inscripción.")
-                return redirect('inscripciones_lista')
-            # Si pasa la validación, guarda
-            inscripcion.save()
-            messages.success(request, f"Estudiante {inscripcion.estudiante.nombre} inscrito en {inscripcion.curso.nombre} exitosamente.")
-            return redirect('inscripciones_lista')
-        else:
-            messages.error(request, "Error al registrar la inscripción. Revisa el formulario.")
-    else:
-        form = InscripcionForm() # 2. Inicialización del Formulario (GET)
-        
-        form.fields['curso'].queryset = Curso.objects.filter(docente=request.user)
-
-    # 3. Listado (READ)
-    inscripciones = Inscripcion.objects.filter(curso__docente=request.user).order_by('-fecha')
-
-    context = {
-        'inscripciones': inscripciones,
-        'form': form,
-        'title': 'Registro de Inscripciones'
-    }
-    return render(request, 'inscripciones/lista.html', context)
-
-
-# ----------------------------------------------------
-# 3. Gestion de estudiantes para poder editar y eliminar
-
-
+# Edición y Eliminación de Estudiantes
 @login_required
 def estudiante_update_view(request, pk):
     """Vista para editar un estudiante existente."""
@@ -175,7 +142,7 @@ def estudiante_update_view(request, pk):
     if request.method == 'POST':
         form = EstudianteForm(request.POST, instance=estudiante)
         if form.is_valid():
-           
+            
             form.save()
             messages.success(request, f"El estudiante '{estudiante.nombre}' ha sido actualizado correctamente.")
             return redirect('estudiantes_lista')
@@ -206,3 +173,90 @@ def estudiante_delete_view(request, pk):
         'title': f'Eliminar Estudiante: {estudiante.nombre}'
     }
     return render(request, 'estudiantes/eliminar.html', context)
+
+# ----------------------------------------------------
+# 4. GESTIÓN DE INSCRIPCIONES (CRUD)
+# ----------------------------------------------------
+
+@login_required
+def inscripcion_list_view(request):
+    """Vista para listar inscripciones y registrar nuevas."""
+    
+    # 1. Manejo del Formulario (CREATE)
+    if request.method == 'POST':
+        form = InscripcionForm(request.POST)
+        if form.is_valid():
+            inscripcion = form.save(commit=False)
+            # Validación: solo puede inscribir en cursos que le pertenecen
+            if inscripcion.curso.docente != request.user:
+                messages.error(request, f"El curso '{inscripcion.curso.nombre}' no está asignado a tu perfil y no puede ser usado para la inscripción.")
+                return redirect('inscripciones_lista')
+            # Si pasa la validación, guarda
+            inscripcion.save()
+            messages.success(request, f"Estudiante {inscripcion.estudiante.nombre} inscrito en {inscripcion.curso.nombre} exitosamente.")
+            return redirect('inscripciones_lista')
+        else:
+            messages.error(request, "Error al registrar la inscripción. Revisa el formulario.")
+    else:
+        form = InscripcionForm() # 2. Inicialización 
+        # Para que pueda filtrar los cursos disponibles en el formulario solo a los del docente logeado
+        form.fields['curso'].queryset = Curso.objects.filter(docente=request.user)
+
+    # 3. Listado (READ)
+    inscripciones = Inscripcion.objects.filter(curso__docente=request.user).order_by('-fecha')
+
+    context = {
+        'inscripciones': inscripciones,
+        'form': form,
+        'title': 'Registro de Inscripciones'
+    }
+    return render(request, 'inscripciones/lista.html', context)
+
+
+# Vista para Editar Inscripción (UPDATE)
+@login_required
+def inscripcion_update_view(request, pk):
+    # Obtener la inscripción, asegurando que el docente sea el propietario del curso
+    # Se añade la validación 'curso__docente=request.user' para que solo el docente dueño del curso pueda editar la inscripción.
+    inscripcion = get_object_or_404(Inscripcion, pk=pk, curso__docente=request.user)
+    
+    if request.method == 'POST':
+        # Instanciar el formulario con los datos POST y la instancia existente
+        form = InscripcionForm(request.POST, instance=inscripcion)
+        if form.is_valid():
+            form.save()
+            messages.success(request, f"Inscripción de '{inscripcion.estudiante.nombre}' ha sido actualizada.")
+            return redirect('inscripciones_lista')
+        else:
+            messages.error(request, "Error al actualizar la inscripción. Revisa el formulario.")
+    else:
+        form = InscripcionForm(instance=inscripcion) # Cargar datos iniciales
+        
+    # Filtrar los cursos disponibles en el formulario solo a los del docente logeado
+    form.fields['curso'].queryset = Curso.objects.filter(docente=request.user)
+
+    context = {
+        'form': form,
+        'title': f'Editar Inscripción: {inscripcion}'
+    }
+    #  Plantilla  'inscripciones/editar.html'
+    return render(request, 'inscripciones/editar.html', context)
+
+
+# Vista para Eliminar Inscripción (DELETE)
+@login_required
+def inscripcion_delete_view(request, pk):
+    # Obtener la inscripción, asegurando que el docente sea el propietario del curso
+    inscripcion = get_object_or_404(Inscripcion, pk=pk, curso__docente=request.user)
+
+    if request.method == 'POST':
+        inscripcion.delete()
+        messages.success(request, f"La inscripción de '{inscripcion.estudiante.nombre}' ha sido eliminada exitosamente.")
+        return redirect('inscripciones_lista')
+
+    context = {
+        'inscripcion': inscripcion,
+        'title': f'Eliminar Inscripción: {inscripcion.estudiante.nombre}'
+    }
+    
+    return render(request, 'inscripciones/eliminar.html', context)
